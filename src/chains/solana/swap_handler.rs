@@ -30,33 +30,16 @@ pub async fn handle_solana_swap(
             user_wallet,
         ).await?,
         #[cfg(feature = "pumpswap")]
-        "pumpswap" => {
-            // For pumpswap, we still need to build instructions and sign them
-            let instructions = pumpswap::build_swap_instruction(
-                pool_address,
-                input_mint,
-                output_mint,
-                amount_in,
-                input_decimals,
-                output_decimals,
-                slippage_bps,
-                &user_wallet.pubkey(),
-            ).await?;
-
-            // Get RPC client for the network
-            let client = rpc_client::get_rpc_client(network);
-
-            // Get recent blockhash
-            let recent_blockhash = client.get_latest_blockhash().await
-                .map_err(|e| anyhow::anyhow!("Failed to get blockhash: {}", e))?;
-            
-            // Build and sign transaction
-            transaction_builder::build_and_sign_transaction(
-                instructions,
-                user_wallet,
-                recent_blockhash,
-            )?
-        },
+        "pumpswap" => pumpswap::build_swap_instruction(
+            pool_address,
+            input_mint,
+            output_mint,
+            amount_in,
+            input_decimals,
+            output_decimals,
+            slippage_bps,
+            user_wallet,
+        ).await?,
         _ => return Err(anyhow::anyhow!("Unsupported DEX: {}", dex)),
     };
 

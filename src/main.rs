@@ -35,10 +35,9 @@ async fn main() -> Result<()> {
     // });
     
     let socket = UdpSocket::bind(format!("0.0.0.0:{}", REQUEST_LISTEN_PORT)).await?;
-    let mut buf = vec![0u8; BUF_SIZE];
+    let mut buf = [0; 4096];
     
     info!("DEX Client listening on port {}", REQUEST_LISTEN_PORT);
-    println!("DEX Client listening on port {}", REQUEST_LISTEN_PORT);
     
     loop {
         let (len, _addr) = socket.recv_from(&mut buf).await?;
@@ -53,6 +52,19 @@ async fn main() -> Result<()> {
 }
 
 async fn handle_request(data: &[u8]) -> Result<()> {
+    info!("Received {} bytes of data", data.len());
+
+    // Validate data size
+    if data.len() > 4096 {
+        return Err(anyhow::anyhow!("Request too large: {} bytes", data.len()));
+    }
+    
+    // Validate UTF-8 before JSON parsing
+    let data_str = std::str::from_utf8(data)
+        .map_err(|e| anyhow::anyhow!("Invalid UTF-8: {}", e))?;
+
+    info!("Parsing JSON: {}", data_str);
+
     let req: RequestMessage = serde_json::from_slice(data)?;
 
     println!("Received request: {:?}", req);
@@ -143,12 +155,14 @@ async fn handle_swap(
     // Get wallet by account name
     let (_, keypair) = core::wallet_manager::get_wallet_by_account(&account_name)
         .ok_or_else(|| anyhow!("Wallet not found. Please login first"))?;
+    info!("Wallet retrieved successfully");
 
     // Parse chain and network
     let chain_enum = Chain::from_str(&chain)
         .map_err(|_| anyhow!("Invalid chain: {}", chain))?;
     let net = Network::from_str(&network)
         .ok_or_else(|| anyhow!("Invalid network: {}", network))?;
+    info!("Chain and network parsed successfully");
 
     // Route swap to appropriate chain handler
     let signature = route_swap_by_chain(
@@ -164,6 +178,7 @@ async fn handle_swap(
         slippage_bps,
         &keypair,
     ).await?;
+    info!("route_swap_by_chain completed successfully");
 
     // Register transaction for monitoring
     // core::order_updates::register_transaction(

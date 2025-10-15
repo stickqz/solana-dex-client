@@ -28,7 +28,6 @@ def run_udp_client():
     # Create UDP socket and bind to the response port
     sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
     sock.bind(("127.0.0.1", SERVER_PORT))  # Bind to the port where responses are sent
-    sock.settimeout(10)  # Optional: prevents blocking forever on recv
 
     print("Listening for UDP responses on port {}...".format(SERVER_PORT))
     print("Socket bound to: 127.0.0.1:{}".format(SERVER_PORT))
@@ -54,7 +53,7 @@ def test_solana_login():
     print("\n=== Testing Solana Login ===")
     
     # This is a sample private key for testing - DO NOT USE IN PRODUCTION
-    sample_private_key = "3EcT3wyguubQxZBLWPVZadAr6f33NmtJkr1EYrm58ZssVFa1kF1jW1frNCQvRCnyabYGNmzTNJ4Pze6zUuA7fZ7w"
+    sample_private_key = ""
     
     message = {
         "op": "login",
