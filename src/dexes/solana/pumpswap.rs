@@ -15,10 +15,11 @@ pub async fn build_swap_instruction(
     pool_address: &str,
     input_mint: &str,
     output_mint: &str,
-    amount_in: u64,
+    amount: u64,
     input_decimals: u8,
     output_decimals: u8,
     slippage_bps: u16,
+    is_a_to_b: bool,
     user_wallet: &Keypair,
 ) -> anyhow::Result<Transaction> {
     let pool_pubkey = Pubkey::from_str(pool_address)

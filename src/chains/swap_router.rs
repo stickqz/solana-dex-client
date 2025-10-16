@@ -11,10 +11,11 @@ pub async fn route_swap_by_chain(
     pool_address: &str,
     input_mint: &str,
     output_mint: &str,
-    amount_in: u64,
+    amount: u64,
     input_decimals: u8,
     output_decimals: u8,
     slippage_bps: u16,
+    is_a_to_b: bool,
     user_wallet: &Keypair,
 ) -> Result<String> {
     match chain {
@@ -25,10 +26,11 @@ pub async fn route_swap_by_chain(
                 pool_address,
                 input_mint,
                 output_mint,
-                amount_in,
+                amount,
                 input_decimals,
                 output_decimals,
                 slippage_bps,
+                is_a_to_b,
                 user_wallet,
             ).await
         },

@@ -1,6 +1,5 @@
 use tokio::net::UdpSocket;
 use anyhow::{Result, anyhow};
-use solana_sdk::signer::Signer;
 use spdlog::prelude::*;
 
 mod common;
@@ -16,16 +15,22 @@ use core::response_helpers::*;
 use chains::login::handle_chain_login;
 use chains::swap_router::route_swap_by_chain;
 
-
 #[tokio::main]
 async fn main() -> Result<()> {
     core::logger::initialize_logger();
     dotenv::dotenv().ok();
     
-    info!("Initializing Solana RPC clients...");
+    info!("Initializing Solana RPC clients and blockhash caches...");
+    
+    // Start blockhash cache refresh loops for both networks
+    let _mainnet_cache_task = chains::solana::blockhash_cache::MAINNET_BLOCKHASH_CACHE.start_refresh_loop();
+    let _devnet_cache_task = chains::solana::blockhash_cache::DEVNET_BLOCKHASH_CACHE.start_refresh_loop();
+    
+    // Test RPC connectivity with optimized clients
     let _ = chains::solana::rpc_client::MAINNET_RPC.get_latest_blockhash().await;
     let _ = chains::solana::rpc_client::DEVNET_RPC.get_latest_blockhash().await;
-    info!("RPC clients initialized");
+    
+    info!("RPC clients and blockhash caches initialized");
     
     // Start order update service
     // tokio::spawn(async {
@@ -78,15 +83,15 @@ async fn handle_request(data: &[u8]) -> Result<()> {
         },
         RequestMessage::Swap {
             udp_id, chain, network, account_name, dex,
-            input_mint, output_mint, amount_in,
+            input_mint, output_mint, amount,
             input_decimals, output_decimals,
-            slippage_bps, pool_address
+            slippage_bps, pool_address, is_a_to_b
         } => {
             handle_swap(
                 udp_id, chain, network, account_name, dex,
-                input_mint, output_mint, amount_in,
+                input_mint, output_mint, amount,
                 input_decimals, output_decimals,
-                slippage_bps, pool_address
+                slippage_bps, pool_address, is_a_to_b
             ).await
         },
     }
@@ -146,11 +151,12 @@ async fn handle_swap(
     dex: String,
     input_mint: String,
     output_mint: String,
-    amount_in: u64,
+    amount: u64,
     input_decimals: u8,
     output_decimals: u8,
     slippage_bps: u16,
     pool_address: String,
+    is_a_to_b: bool,
 ) -> Result<()> {
     // Get wallet by account name
     let (_, keypair) = core::wallet_manager::get_wallet_by_account(&account_name)
@@ -172,10 +178,11 @@ async fn handle_swap(
         &pool_address,
         &input_mint,
         &output_mint,
-        amount_in,
+        amount,
         input_decimals,
         output_decimals,
         slippage_bps,
+        is_a_to_b,
         &keypair,
     ).await?;
     info!("route_swap_by_chain completed successfully");

@@ -37,13 +37,6 @@ if [[ "${ENABLE_PUMPSWAP:-true}" == "true" ]]; then
 fi
 
 # Add more DEX features here as you implement them:
-# if [[ "${ENABLE_RAYDIUM:-false}" == "true" ]]; then
-#     FEATURES+=("raydium")
-# fi
-
-# if [[ "${ENABLE_JUPITER:-false}" == "true" ]]; then
-#     FEATURES+=("jupiter")
-# fi
 
 # Debug/Release features
 if [[ "${ENABLE_DEBUG:-false}" == "true" ]]; then

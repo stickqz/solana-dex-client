@@ -5,7 +5,10 @@ use solana_sdk::{
     hash::Hash,
 };
 use solana_client::nonblocking::rpc_client::RpcClient;
+use solana_client::rpc_config::RpcSendTransactionConfig;
+use solana_sdk::commitment_config::CommitmentLevel;
 
+#[allow(dead_code)]
 pub fn build_and_sign_transaction(
     instructions: Vec<Instruction>,
     payer: &Keypair,
@@ -19,6 +22,7 @@ pub fn build_and_sign_transaction(
     Ok(tx)
 }
 
+#[allow(dead_code)]
 pub async fn send_transaction(
     client: &RpcClient,
     transaction: &Transaction,
@@ -27,4 +31,20 @@ pub async fn send_transaction(
         .send_and_confirm_transaction(transaction)
         .await
         .map_err(|e| anyhow::anyhow!("Transaction failed: {}", e))
+}
+
+pub async fn send_transaction_fast(
+    client: &RpcClient,
+    transaction: &Transaction,
+) -> anyhow::Result<Signature> {
+    let config = RpcSendTransactionConfig {
+        skip_preflight: false, // Keep preflight for safety
+        preflight_commitment: Some(CommitmentLevel::Processed),
+        ..Default::default()
+    };
+    
+    client
+        .send_transaction_with_config(transaction, config)
+        .await
+        .map_err(|e| anyhow::anyhow!("Transaction send failed: {}", e))
 }

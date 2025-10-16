@@ -52,7 +52,7 @@ def test_solana_login():
     """Test Solana login with a sample private key"""
     print("\n=== Testing Solana Login ===")
     
-    # This is a sample private key for testing - DO NOT USE IN PRODUCTION
+    # This is a sample private key for testing
     sample_private_key = ""
     
     message = {
@@ -81,34 +81,38 @@ def test_solana_orca_swap():
             "dex": "orca",
             "input_mint": "So11111111111111111111111111111111111111112",  # SOL
             "output_mint": "BRjpCHtyQLNCo8gqRUr8jtdAj5AjPYQaoqbvcZiHok1k", # USDC
-            "amount_in": 1000,  # 0.000001 SOL
+            "amount": 1000,  # 0.000001 SOL
             "input_decimals": 9,
             "output_decimals": 6,
             "slippage_bps": 100,
-            "pool_address": "Bz7wxD47Y1pDQNAmT6SejSETj6o8SneWMUaFXERDB1fr"
+            "pool_address": "Bz7wxD47Y1pDQNAmT6SejSETj6o8SneWMUaFXERDB1fr",
+            "is_a_to_b": True
         }
     }
     
     send_udp_message(message)
 
-def test_solana_raydium_swap():
-    """Test Solana Raydium swap"""
-    print("\n=== Testing Solana Raydium Swap ===")
+def test_solana_orca_swap2():
+    """Test Solana Orca swap"""
+    print("\n=== Testing Solana Orca Swap 2 ===")
     
     message = {
-        "request_type": "swap",
-        "udp_id": "test-swap-raydium-001",
-        "chain": "solana",
-        "network": "devnet",
-        "account_name": "TestAccount",
-        "dex": "raydium",
-        "input_mint": "So11111111111111111111111111111111111111112",  # SOL
-        "output_mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v", # USDC
-        "amount_in": 2000000,  # 0.002 SOL
-        "input_decimals": 9,
-        "output_decimals": 6,
-        "slippage_bps": 200,
-        "pool_address": "RAYDIUM_POOL_ADDRESS_HERE"
+        "op": "swap",
+        "data": {
+            "udp_id": "test_solana_001",
+            "chain": "solana",
+            "network": "devnet",
+            "account_name": "test_solana_account",
+            "dex": "orca",
+            "input_mint": "BRjpCHtyQLNCo8gqRUr8jtdAj5AjPYQaoqbvcZiHok1k",  # SOL
+            "output_mint": "So11111111111111111111111111111111111111112", # USDC
+            "amount": 10000,  # 0.00001 USDC
+            "input_decimals": 6,
+            "output_decimals": 9,
+            "slippage_bps": 100,
+            "pool_address": "Bz7wxD47Y1pDQNAmT6SejSETj6o8SneWMUaFXERDB1fr",
+            "is_a_to_b": False
+        }
     }
     
     send_udp_message(message)
@@ -126,11 +130,12 @@ def test_ethereum_uniswap_swap():
         "dex": "uniswap",
         "input_mint": "0x0000000000000000000000000000000000000000",  # ETH
         "output_mint": "0xA0b86a33E6441b8C4C8C0E6c4B5b8c4C8C0E6c4B5", # USDC
-        "amount_in": 1000000000000000,  # 0.001 ETH
+        "amount": 1000000000000000,  # 0.001 ETH
         "input_decimals": 18,
         "output_decimals": 6,
         "slippage_bps": 150,
-        "pool_address": "UNISWAP_POOL_ADDRESS_HERE"
+        "pool_address": "UNISWAP_POOL_ADDRESS_HERE",
+        "is_a_to_b": True
     }
     
     send_udp_message(message)
@@ -148,11 +153,12 @@ def test_invalid_swap():
         "dex": "orca",
         "input_mint": "invalid_mint_address",
         "output_mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v", # USDC
-        "amount_in": 0,  # Invalid amount
+        "amount": 0,  # Invalid amount
         "input_decimals": 9,
         "output_decimals": 6,
         "slippage_bps": 100,
-        "pool_address": "POOL_ADDRESS_HERE"
+        "pool_address": "POOL_ADDRESS_HERE",
+        "is_a_to_b": True
     }
     
     send_udp_message(message)
@@ -170,11 +176,12 @@ def test_unsupported_dex():
         "dex": "unsupported_dex",
         "input_mint": "So11111111111111111111111111111111111111112",  # SOL
         "output_mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v", # USDC
-        "amount_in": 1000000,  # 0.001 SOL
+        "amount": 1000000,  # 0.001 SOL
         "input_decimals": 9,
         "output_decimals": 6,
         "slippage_bps": 100,
-        "pool_address": "POOL_ADDRESS_HERE"
+        "pool_address": "POOL_ADDRESS_HERE",
+        "is_a_to_b": True
     }
     
     send_udp_message(message)
@@ -197,9 +204,6 @@ def main():
 
     test_solana_orca_swap()
     time.sleep(2)
-    
-    # test_solana_raydium_swap()
-    # time.sleep(2)
     
     # test_ethereum_uniswap_swap()
     # time.sleep(2)

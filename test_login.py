@@ -28,7 +28,6 @@ def run_udp_client():
     # Create UDP socket and bind to the response port
     sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
     sock.bind(("127.0.0.1", SERVER_PORT))  # Bind to the port where responses are sent
-    sock.settimeout(2)  # Optional: prevents blocking forever on recv
 
     print("Listening for UDP responses on port {}...".format(SERVER_PORT))
     print("Socket bound to: 127.0.0.1:{}".format(SERVER_PORT))
