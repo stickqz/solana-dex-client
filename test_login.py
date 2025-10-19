@@ -6,6 +6,21 @@ import json
 import socket
 import time
 import threading
+import os
+
+# Load environment variables from .env file
+def load_env():
+    """Load environment variables from .env file"""
+    env_path = os.path.join(os.path.dirname(__file__), '.env')
+    if os.path.exists(env_path):
+        with open(env_path, 'r') as f:
+            for line in f:
+                line = line.strip()
+                if line and not line.startswith('#') and '=' in line:
+                    key, value = line.split('=', 1)
+                    os.environ[key.strip()] = value.strip()
+
+load_env()
 
 def send_udp_message(message: dict, host: str = "127.0.0.1", port: int = 9875):
     """Send a UDP message to the DEX client"""
@@ -49,11 +64,13 @@ def run_udp_client():
             break
 
 def test_solana_login():
-    """Test Solana login with a sample private key"""
+    """Test Solana login with a private key from .env file"""
     print("\n=== Testing Solana Login ===")
     
-    # This is a sample private key for testing
-    sample_private_key = ""
+    # Get private key from environment variable
+    private_key = os.getenv("SOLANA_PRIVATE_KEY")
+    if not private_key:
+        raise ValueError("SOLANA_PRIVATE_KEY not found in .env file")
     
     message = {
         "op": "login",
@@ -61,7 +78,7 @@ def test_solana_login():
             "udp_id": "test_solana_001",
             "chain": "solana",
             "account_name": "test_solana_account",
-            "private_key": sample_private_key
+            "private_key": private_key
         }
     }
     

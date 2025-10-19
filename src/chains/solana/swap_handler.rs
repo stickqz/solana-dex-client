@@ -1,6 +1,6 @@
 use anyhow::Result;
 use solana_sdk::signature::Keypair;
-use crate::dexes::solana::{orca, pumpswap};
+use crate::dexes::solana::{orca, pumpswap, meteora};
 use crate::chains::solana::{rpc_client, transaction_builder};
 use crate::common::types::Network;
 
@@ -42,6 +42,19 @@ pub async fn handle_solana_swap(
             slippage_bps,
             is_a_to_b,
             user_wallet,
+        ).await?,
+        #[cfg(feature = "meteora")]
+        "meteora" => meteora::build_swap_instruction(
+            pool_address,
+            input_mint,
+            output_mint,
+            amount,
+            input_decimals,
+            output_decimals,
+            slippage_bps,
+            is_a_to_b,
+            user_wallet,
+            network,
         ).await?,
         _ => return Err(anyhow::anyhow!("Unsupported DEX: {}", dex)),
     };

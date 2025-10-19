@@ -6,6 +6,22 @@ import json
 import socket
 import time
 import threading
+import os
+
+
+def load_env():
+    """Load environment variables from .env file"""
+    env_path = os.path.join(os.path.dirname(__file__), '.env')
+    if os.path.exists(env_path):
+        with open(env_path, 'r') as f:
+            for line in f:
+                line = line.strip()
+                if line and not line.startswith('#') and '=' in line:
+                    key, value = line.split('=', 1)
+                    os.environ[key.strip()] = value.strip()
+
+load_env()
+
 
 def send_udp_message(message: dict, host: str = "127.0.0.1", port: int = 9875):
     """Send a UDP message to the DEX client"""
@@ -49,11 +65,13 @@ def run_udp_client():
             break
 
 def test_solana_login():
-    """Test Solana login with a sample private key"""
+    """Test Solana login with a private key from .env file"""
     print("\n=== Testing Solana Login ===")
     
-    # This is a sample private key for testing
-    sample_private_key = ""
+    # Get private key from environment variable
+    private_key = os.getenv("SOLANA_PRIVATE_KEY")
+    if not private_key:
+        raise ValueError("SOLANA_PRIVATE_KEY not found in .env file")
     
     message = {
         "op": "login",
@@ -61,7 +79,33 @@ def test_solana_login():
             "udp_id": "test_solana_001",
             "chain": "solana",
             "account_name": "test_solana_account",
-            "private_key": sample_private_key
+            "private_key": private_key
+        }
+    }
+    
+    send_udp_message(message)
+
+def test_solana_meteora_swap():
+    """Test Solana Meteora swap with WSOL/USDC pool"""
+    print("\n=== Testing Solana Meteora Swap ===")
+    print("Using Meteora WSOL/USDC pool: 8Pm2kZpnxD3hoMmt4bjStX2Pw2Z9abpbHzZxMPqxPmie")
+
+    message = {
+        "op": "swap",
+        "data": {
+            "udp_id": "test_solana_001",
+            "chain": "solana",
+            "network": "mainnet",
+            "account_name": "test_solana_account",
+            "dex": "meteora",
+            "input_mint": "So11111111111111111111111111111111111111112",  # WSOL
+            "output_mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v", # USDC
+            "amount": 1000,  # 0.000001 SOL
+            "input_decimals": 9,
+            "output_decimals": 6,
+            "slippage_bps": 100,
+            "pool_address": "Ft8FD9gg1TdawhWijNzdkpYTiVL8ETfY6gAwS24bwYio",  # Valid Meteora WSOL/USDC pool
+            "is_a_to_b": True
         }
     }
     
@@ -70,7 +114,7 @@ def test_solana_login():
 def test_solana_orca_swap():
     """Test Solana Orca swap"""
     print("\n=== Testing Solana Orca Swap ===")
-    
+
     message = {
         "op": "swap",
         "data": {
@@ -186,10 +230,162 @@ def test_unsupported_dex():
     
     send_udp_message(message)
 
+
+def test_sol_to_spl_no_wsol_account():
+    """
+    Test: SOL → SPL when no WSOL account exists
+    Expected: Create WSOL → Transfer SOL → Sync → Swap → Close WSOL
+    """
+    print("\n=== Test: SOL → SPL (No WSOL Account) ===")
+    
+    message = {
+        "op": "swap",
+        "data": {
+            "udp_id": "test_sol_to_spl_no_wsol",
+            "chain": "solana",
+            "network": "mainnet",
+            "account_name": "test_solana_account",
+            "dex": "meteora",
+            "input_mint": "So11111111111111111111111111111111111111112",  # WSOL
+            "output_mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",  # USDC
+            "amount": 1000,  # 0.000001 SOL
+            "input_decimals": 9,
+            "output_decimals": 6,
+            "slippage_bps": 100,
+            "pool_address": "Ft8FD9gg1TdawhWijNzdkpYTiVL8ETfY6gAwS24bwYio",
+            "is_a_to_b": True
+        }
+    }
+    
+    print("Steps: [Create WSOL] → [Transfer SOL] → [Sync] → [Swap WSOL→USDC] → [Close WSOL]")
+    send_udp_message(message)
+
+
+def test_spl_to_sol_no_wsol_account():
+    """
+    Test: SPL → SOL when no WSOL account exists
+    Expected: Create WSOL → Swap → Close WSOL
+    """
+    print("\n=== Test: SPL → SOL (No WSOL Account) ===")
+    
+    message = {
+        "op": "swap",
+        "data": {
+            "udp_id": "test_spl_to_sol_no_wsol",
+            "chain": "solana",
+            "network": "mainnet",
+            "account_name": "test_solana_account",
+            "dex": "meteora",
+            "input_mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",  # USDC
+            "output_mint": "So11111111111111111111111111111111111111112",  # WSOL
+            "amount": 100,
+            "input_decimals": 6,
+            "output_decimals": 9,
+            "slippage_bps": 100,
+            "pool_address": "Ft8FD9gg1TdawhWijNzdkpYTiVL8ETfY6gAwS24bwYio",
+            "is_a_to_b": False
+        }
+    }
+    
+    print("Steps: [Swap USDC→WSOL] → [Close WSOL Account]")
+    print("Note: WSOL account will be created if needed, then closed to get SOL")
+    send_udp_message(message)
+
+
+def test_wsol_to_spl_exists():
+    """
+    Test: WSOL → SPL when WSOL account exists
+    Expected: Just swap (no wrap/unwrap)
+    """
+    print("\n=== Test: WSOL → SPL (WSOL Account Exists) ===")
+    
+    message = {
+        "op": "swap",
+        "data": {
+            "udp_id": "test_wsol_to_spl_exists",
+            "chain": "solana",
+            "network": "mainnet",
+            "account_name": "test_solana_account",
+            "dex": "meteora",
+            "input_mint": "So11111111111111111111111111111111111111112",  # WSOL
+            "output_mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",  # USDC
+            "amount": 5000,
+            "input_decimals": 9,
+            "output_decimals": 6,
+            "slippage_bps": 100,
+            "pool_address": "Ft8FD9gg1TdawhWijNzdkpYTiVL8ETfY6gAwS24bwYio",
+            "is_a_to_b": True
+        }
+    }
+    
+    print("Steps: [Swap WSOL→USDC only] (no wrap/unwrap)")
+    send_udp_message(message)
+
+
+def test_spl_to_wsol_exists():
+    """
+    Test: SPL → WSOL when WSOL account exists
+    Expected: Swap then close WSOL
+    """
+    print("\n=== Test: SPL → WSOL (WSOL Account Exists) ===")
+    
+    message = {
+        "op": "swap",
+        "data": {
+            "udp_id": "test_spl_to_wsol_exists",
+            "chain": "solana",
+            "network": "mainnet",
+            "account_name": "test_solana_account",
+            "dex": "meteora",
+            "input_mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",  # USDC
+            "output_mint": "So11111111111111111111111111111111111111112",  # WSOL
+            "amount": 500,
+            "input_decimals": 6,
+            "output_decimals": 9,
+            "slippage_bps": 100,
+            "pool_address": "Ft8FD9gg1TdawhWijNzdkpYTiVL8ETfY6gAwS24bwYio",
+            "is_a_to_b": False
+        }
+    }
+    
+    print("Steps: [Swap USDC→WSOL] → [Close WSOL]")
+    send_udp_message(message)
+
+
+def test_spl_to_spl_missing_output():
+    """
+    Test: SPL → SPL when output account doesn't exist
+    Expected: Create output account then swap
+    """
+    print("\n=== Test: SPL → SPL (Output Account Missing) ===")
+    
+    message = {
+        "op": "swap",
+        "data": {
+            "udp_id": "test_spl_to_spl_missing_output",
+            "chain": "solana",
+            "network": "mainnet",
+            "account_name": "test_solana_account",
+            "dex": "meteora",
+            "input_mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",  # USDC
+            "output_mint": "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB",  # USDT
+            "amount": 100,
+            "input_decimals": 6,
+            "output_decimals": 6,
+            "slippage_bps": 100,
+            "pool_address": "GW27NDmFXdro5y3XD7FGHcp2KqxdxR5TbjD9zMjLdVus",  # USDC/USDT pool
+            "is_a_to_b": False
+        }
+    }
+    
+    print("Steps: [Create USDT account] → [Swap USDC→USDT]")
+    send_udp_message(message)
+
+
 def main():
-    """Run all tests"""
+    """Run all tests - uncomment to run individual tests"""
     print("Starting DEX swap tests...")
-    print("Make sure the DEX client is running on port 9876")
+    print("Make sure the DEX client is running on port 9875")
     
     # Start UDP client listener in a separate thread
     udp_thread = threading.Thread(target=run_udp_client, daemon=True)
@@ -198,24 +394,40 @@ def main():
     # Wait a moment for the client to be ready
     time.sleep(1)
     
-    # Run tests
+    print("\n" + "="*70)
+    print("TEST SUITE - Comment/Uncomment to run tests")
+    print("="*70)
+    
+    # Login first
+    print("\n[LOGIN] Logging in...")
     test_solana_login()
     time.sleep(2)
 
-    test_solana_orca_swap()
-    time.sleep(2)
+    # Orca TEST CASES
+    # ========================================
     
-    # test_ethereum_uniswap_swap()
-    # time.sleep(2)
+    # test_solana_orca_swap()
+    # time.sleep(3)
     
-    # test_invalid_swap()
-    # time.sleep(2)
+    # test_solana_orca_swap2()
+    # time.sleep(3)
+
+    # ========================================
+    # Meteora TEST CASES
+    # ========================================
     
-    # test_unsupported_dex()
-    
-    print("All messages sent.")
-    print("Press Ctrl+C to stop listening for responses...")
-    
+    # Test 1: USDC → SOL (Receives WSOL, closes to get SOL) : referal = input token
+    test_spl_to_sol_no_wsol_account()
+    time.sleep(3)
+
+    # Test 2: USDC → USDT (Creates USDT account if missing) referal = input token   / output token
+    test_spl_to_spl_missing_output()
+    time.sleep(3)
+
+    # Test 3: SOL → SPL (if you have native SOL to swap) referal = output token
+    test_sol_to_spl_no_wsol_account()
+    time.sleep(3)
+
     # Keep the main thread alive to allow the UDP listener to continue
     try:
         while True:

@@ -52,29 +52,24 @@ impl BlockhashCache {
         }
         drop(cache);
 
-        // Cache miss or expired, need to fetch
-        self.fetch_and_cache_blockhash()
-    }
-
-    fn fetch_and_cache_blockhash(&self) -> anyhow::Result<Hash> {
-        // This is a fallback for when cache is empty/expired
-        // In normal operation, background refresh should prevent this
-        warn!("Blockhash cache miss for {:?}, fetching synchronously", self.network);
-        
+        // Cache miss or expired, try to fetch synchronously
+        // This is a fallback when the background refresh hasn't populated the cache yet
+        let rpc_client = self.rpc_client;
         let rt = tokio::runtime::Handle::current();
-        let hash = rt.block_on(async {
-            self.rpc_client
-                .get_latest_blockhash()
-                .await
-                .map_err(|e| anyhow::anyhow!("Failed to fetch blockhash: {}", e))
-        })?;
-
-        // Update cache
-        let mut cache = self.cached_hash.write().unwrap();
-        *cache = Some(CachedBlockhash::new(hash));
-        
-        Ok(hash)
+        match std::thread::spawn(move || {
+            rt.block_on(rpc_client.get_latest_blockhash())
+        }).join() {
+            Ok(Ok(hash)) => {
+                // Update cache with the fetched hash
+                let mut cache = self.cached_hash.write().unwrap();
+                *cache = Some(CachedBlockhash::new(hash));
+                Ok(hash)
+            },
+            Ok(Err(e)) => Err(anyhow::anyhow!("Failed to fetch blockhash: {}", e)),
+            Err(_) => Err(anyhow::anyhow!("Failed to fetch blockhash: thread join error")),
+        }
     }
+
 
     pub fn start_refresh_loop(&self) -> tokio::task::JoinHandle<()> {
         let cached_hash = Arc::clone(&self.cached_hash);

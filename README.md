@@ -45,6 +45,25 @@ SOLANA_MAINNET_RPC=https://api.mainnet-beta.solana.com
 SOLANA_DEVNET_RPC=https://api.devnet.solana.com
 ```
 
+## Prerequisites
+
+Ensure the Meteora DAMM v2 SDK is available as a sibling directory to this project. Your workspace should look like this:
+
+```text
+/home/you/projects/
+  ├─ damm-v2/            # Meteora DAMM v2 SDK (this repo's dependency)
+  └─ Solana-dex-bootcamp/ # This repo
+```
+
+If you don't have it locally:
+
+```bash
+cd /home/you/projects
+git clone https://github.com/MeteoraAg/damm-v2.git damm-v2
+```
+
+The code expects `damm-v2/` to be a sibling of `Solana-dex-bootcamp/` for local development.
+
 ## Usage
 
 ### Build
@@ -60,6 +79,14 @@ cargo run
 ```
 
 The server will listen on port 9875 for UDP requests.
+
+### Meteora Swap Examples (Mainnet)
+
+Real transaction references for Meteora swaps:
+
+- [2bNkdd9zdKQJvUGkhDKJeiqVeKB3E4MvLoFfy3MG916KikG9BEeWNsNBkFjKA5uaszY8uLAx2yfijLELYAXvhJoh](https://solscan.io/tx/2bNkdd9zdKQJvUGkhDKJeiqVeKB3E4MvLoFfy3MG916KikG9BEeWNsNBkFjKA5uaszY8uLAx2yfijLELYAXvhJoh)
+- [4aHrJmXHfBsuszrySCKEUc7562LKBeEbjpmagq4qahw88J6Y27yAsXcsNCeXxN1rCTvaAkHVXXFJQ2YvZZqRvjBE](https://solscan.io/tx/4aHrJmXHfBsuszrySCKEUc7562LKBeEbjpmagq4qahw88J6Y27yAsXcsNCeXxN1rCTvaAkHVXXFJQ2YvZZqRvjBE)
+- [31dvhCaP7dYjVP2LaWKcHb4qRnYsDKf27DomKsfkZqYZ5dk3jXi4Ni5vVpATk5mBcmaBttjbF7XQtu5yrFRXZnj](https://solscan.io/tx/31dvhCaP7dYjVP2LaWKcHb4qRnYsDKf27DomKsfkZqYZ5dk3jXi4Ni5vVpATk5mBcmaBttjbF7XQtu5yrFRXZnj)
 
 ## API
 
